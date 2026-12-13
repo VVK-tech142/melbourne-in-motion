@@ -1,9 +1,3 @@
-
-const DEFAULT_MAPBOX_TOKEN = process.env.PUBLIC_MAPBOX_TOKEN || '';
-
-
-
-
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,7 +5,8 @@ import vercel from '@astrojs/vercel';
 
 // Public (pk.) Mapbox token - safe to ship, it ends up in the client bundle
 // anyway. Used when PUBLIC_MAPBOX_TOKEN isn't set in the build environment.
-
+const DEFAULT_MAPBOX_TOKEN =
+  '';
 
 // https://astro.build/config
 export default defineConfig({
@@ -30,7 +25,7 @@ export default defineConfig({
   vite: {
     envDir: '../',
     define: {
-      'process.env.PUBLIC_MAPBOX_TOKEN': JSON.stringify(process.process.env.PUBLIC_MAPBOX_TOKEN || DEFAULT_MAPBOX_TOKEN)
+      'import.meta.env.PUBLIC_MAPBOX_TOKEN': JSON.stringify(process.env.PUBLIC_MAPBOX_TOKEN || DEFAULT_MAPBOX_TOKEN)
     },
     plugins: [tailwindcss()],
     build: {
