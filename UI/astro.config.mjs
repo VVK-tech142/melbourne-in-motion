@@ -1,7 +1,5 @@
-import { loadEnv } from 'vite';
 
-const env = loadEnv(process.env.NODE_ENV || 'development', process.cwd(), '');
-const DEFAULT_MAPBOX_TOKEN = env.PUBLIC_MAPBOX_TOKEN || '';
+const DEFAULT_MAPBOX_TOKEN = process.env.PUBLIC_MAPBOX_TOKEN || '';
 
 
 
@@ -32,7 +30,7 @@ export default defineConfig({
   vite: {
     envDir: '../',
     define: {
-      'import.meta.env.PUBLIC_MAPBOX_TOKEN': JSON.stringify(process.env.PUBLIC_MAPBOX_TOKEN || DEFAULT_MAPBOX_TOKEN)
+      'import.meta.process.env.PUBLIC_MAPBOX_TOKEN': JSON.stringify(process.process.env.PUBLIC_MAPBOX_TOKEN || DEFAULT_MAPBOX_TOKEN)
     },
     plugins: [tailwindcss()],
     build: {
