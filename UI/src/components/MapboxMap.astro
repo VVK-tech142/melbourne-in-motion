@@ -1,0 +1,98 @@
+---
+// MapboxMap.astro - 3D Mapbox Container & Controller Coordinator
+interface Props {
+  initialToken?: string;
+}
+
+const { initialToken = import.meta.env.PUBLIC_MAPBOX_TOKEN || "" } =
+  Astro.props;
+---
+
+<div
+  id="map"
+  class="absolute inset-0 z-1 h-dvh w-screen"
+  data-token={initialToken}
+>
+</div>
+
+<script>
+  import { MotionMapController } from "../scripts/map";
+
+  let mapController: MotionMapController | null = null;
+
+  function initMotionMap() {
+    if (mapController) return;
+
+    const mapEl = document.getElementById("map");
+    const token =
+      mapEl?.getAttribute("data-token") ||
+      (import.meta.env.PUBLIC_MAPBOX_TOKEN as string) ||
+      localStorage.getItem("motion_mapbox_token") ||
+      "";
+
+    mapController = new MotionMapController();
+    mapController.init("map", token);
+
+    // Wire up command events
+    window.addEventListener("motion:cmd:fly-user", () => {
+      mapController?.flyToUser();
+    });
+
+    window.addEventListener("motion:cmd:toggle-3d", () => {
+      const is3D = mapController?.toggle3D();
+      window.dispatchEvent(
+        new CustomEvent("motion:3d-state", { detail: { is3D } }),
+      );
+    });
+
+    window.addEventListener("motion:cmd:set-3d", (e: Event) => {
+      const is3D = (e as CustomEvent<{ is3D: boolean }>).detail?.is3D;
+      if (typeof is3D === "boolean") {
+        mapController?.setPerspective(is3D);
+      }
+    });
+
+    window.addEventListener("motion:cmd:update-token", (e: Event) => {
+      const tokenVal = (e as CustomEvent<{ token: string }>).detail?.token;
+      if (tokenVal) {
+        mapController?.updateToken(tokenVal);
+      }
+    });
+
+    window.addEventListener("motion:cmd:fly-to", (e: Event) => {
+      const detail = (e as CustomEvent<{ coords: [number, number]; zoom?: number; pitch?: number; bearing?: number; title?: string; subtitle?: string; padding?: import('mapbox-gl').PaddingOptions }>).detail;
+      if (detail?.coords) {
+        if (detail.title) {
+          mapController?.setSearchTarget(detail.coords, detail.title, detail.subtitle);
+        } else {
+          mapController?.flyTo(detail.coords, detail.zoom ?? 16.5, detail.pitch ?? 60, detail.padding, detail.bearing);
+        }
+      }
+    });
+
+    window.addEventListener("motion:cmd:clear-search-target", () => {
+      mapController?.clearSearchTarget();
+    });
+
+    window.addEventListener("motion:cmd:highlight-route", (e: Event) => {
+      const detail = (e as CustomEvent<import('../types/events').HighlightRouteEventDetail>).detail;
+      if (detail?.geojson) {
+        mapController?.highlightRoute(detail.geojson, detail.color, detail.skipCameraFit ?? false);
+      }
+    });
+
+    window.addEventListener("motion:cmd:clear-route-highlight", () => {
+      mapController?.clearRouteHighlight();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMotionMap);
+  } else {
+    initMotionMap();
+  }
+
+  window.addEventListener("beforeunload", () => {
+    mapController?.destroy();
+  });
+</script>
